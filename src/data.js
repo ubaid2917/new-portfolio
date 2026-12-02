@@ -3,6 +3,8 @@ export const links = {
   linkedin: 'https://linkedin.com/in/ubaidnaeem',
   github: 'https://github.com/ubaid2917',
   site: 'https://ubaidev.com',
+  // WhatsApp: country code + number, no +, spaces or leading 0 (e.g. 923001234567)
+  whatsapp: 'https://wa.me/923325831172?text=' + encodeURIComponent('Hi Ubaid, I saw your portfolio and would like to chat.'),
 }
 
 export const experience = [

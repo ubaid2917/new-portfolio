@@ -62,7 +62,31 @@ h1,h2,h3{font-family:var(--font-display);text-wrap:balance;line-height:1.02;lett
 .glow{background:radial-gradient(closest-side,rgba(194,242,90,.16),transparent)}
 .caret{display:inline-block;width:.55em;height:1.05em;background:var(--lime);vertical-align:-.15em;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
+/* light sweep across a button */
+.shine{position:relative;overflow:hidden}
+.shine::after{content:"";position:absolute;inset:0;transform:translateX(-120%) skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shine 3.2s ease-in-out infinite}
+@keyframes shine{0%,60%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(220%) skewX(-20deg)}}
+
+/* rotating lime border that lights up on hover */
+@property --a{syntax:"<angle>";initial-value:0deg;inherits:false}
+.runborder{position:relative;isolation:isolate}
+.runborder::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;padding:1px;
+  background:conic-gradient(from var(--a),transparent 0 70%,var(--lime) 85%,var(--mint) 92%,transparent);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  opacity:0;transition:opacity .4s;animation:spin 3s linear infinite}
+.runborder:hover::before{opacity:1}
+@keyframes spin{to{--a:360deg}}
+
+/* arrows in project flows pulse one after another */
+.flow-arrow{display:inline-block;animation:nudge 1.8s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateX(0);opacity:.55}50%{transform:translateX(3px);opacity:1}}
+
+/* expanding rings behind the floating chat button */
+.ring{position:absolute;inset:0;border-radius:9999px;border:2px solid #25d366;animation:ring 2.4s ease-out infinite}
+.ring.d2{animation-delay:1.2s}
+@keyframes ring{from{transform:scale(1);opacity:.7}to{transform:scale(1.9);opacity:0}}
+
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .mq,.caret{animation:none}
+  .mq,.caret,.shine::after,.runborder::before,.flow-arrow,.ring{animation:none}
 }

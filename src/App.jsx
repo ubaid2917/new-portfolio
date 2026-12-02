@@ -81,6 +81,51 @@ function WordsIn({ text, className }) {
   )
 }
 
+/* paragraph that reveals word by word; wrap key words in *stars* to highlight them */
+function RevealText({ text, delay = 0 }) {
+  const ref = useRef(null)
+  const inView = useInView(ref, { once: true, margin: '-60px' })
+  const reduce = useReducedMotion()
+  const parts = text.split(/(\*[^*]+\*)/).filter(Boolean)
+  let n = 0
+  return (
+    <p ref={ref}>
+      {parts.map((part, pi) => {
+        const hl = part.startsWith('*')
+        const words = (hl ? part.slice(1, -1) : part).split(/(\s+)/)
+        const nodes = words.map((w, wi) => {
+          if (!w.trim()) return w
+          const d = delay + n++ * 0.03
+          return (
+            <motion.span
+              key={wi}
+              className="inline-block"
+              initial={reduce ? false : { opacity: 0, y: 14, filter: 'blur(6px)' }}
+              animate={inView ? { opacity: 1, y: 0, filter: 'blur(0px)' } : undefined}
+              transition={{ duration: 0.5, ease, delay: d }}
+            >
+              {w}
+            </motion.span>
+          )
+        })
+        if (!hl) return <span key={pi}>{nodes}</span>
+        return (
+          <span key={pi} className="relative inline font-medium text-ink transition-colors hover:text-lime">
+            {nodes}
+            <motion.span
+              aria-hidden
+              className="absolute -bottom-0.5 left-0 h-[2px] w-full origin-left rounded bg-lime/70"
+              initial={reduce ? false : { scaleX: 0 }}
+              animate={inView ? { scaleX: 1 } : undefined}
+              transition={{ duration: 0.6, ease, delay: delay + n * 0.03 + 0.2 }}
+            />
+          </span>
+        )
+      })}
+    </p>
+  )
+}
+
 function SectionHead({ kicker, title, children, onDark }) {
   return (
     <div className="mb-12 max-w-[64ch]">
@@ -419,10 +464,10 @@ function About() {
       <div className={`${wrap} grid gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]`}>
         <div>
           <SectionHead kicker="about" title="I build the part users never see, and now the part they do." />
-          <motion.div {...reveal} className="space-y-4 text-[17px] text-muted">
-            <p>I started as the only backend developer on an e-commerce platform and owned it end to end: payments, webhooks, courier tracking, WhatsApp notifications and role-based access.</p>
-            <p>Since then I have worked on video, AI-reporting and donation products. Today at Masjidal I work across NestJS, MySQL and React.</p>
-          </motion.div>
+          <div className="space-y-4 text-[17px] text-muted">
+            <RevealText text="I started as the *only backend developer* on an e-commerce platform and owned it *end to end*: payments, webhooks, courier tracking, WhatsApp notifications and role-based access." />
+            <RevealText delay={0.4} text="Since then I have worked on video, AI-reporting and donation products. Today at *Masjidal* I work across *NestJS, MySQL and React*." />
+          </div>
           <motion.div {...reveal} className="mt-8"><Terminal /></motion.div>
         </div>
         <div className="grid content-center gap-4 sm:grid-cols-2">
@@ -432,11 +477,17 @@ function About() {
               initial={{ opacity: 0, y: 40, rotate: i % 2 ? 2 : -2 }} whileInView={{ opacity: 1, y: 0, rotate: 0 }}
               viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.7, ease, delay: i * 0.1 }}
               whileHover={{ y: -6 }}
-              className="group rounded-2xl border border-line bg-panel p-5 shadow-sm transition-shadow hover:shadow-xl hover:shadow-lime/5"
+              onPointerMove={(e) => {
+                const r = e.currentTarget.getBoundingClientRect()
+                e.currentTarget.style.setProperty('--x', `${e.clientX - r.left}px`)
+                e.currentTarget.style.setProperty('--y', `${e.clientY - r.top}px`)
+              }}
+              className="runborder group relative rounded-2xl border border-line bg-panel p-5 shadow-sm transition-shadow hover:shadow-xl hover:shadow-lime/10"
             >
-              <span className="mb-4 grid h-10 w-10 place-items-center rounded-xl bg-limesoft font-mono text-sm font-semibold text-lime transition-transform group-hover:rotate-6">0{i + 1}</span>
-              <h3 className="text-lg font-bold">{t}</h3>
-              <p className="mt-1 text-[15px] text-muted">{d}</p>
+              <span className="spot pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+              <span className="relative mb-4 grid h-10 w-10 place-items-center rounded-xl bg-limesoft font-mono text-sm font-semibold text-lime transition-all duration-300 group-hover:rotate-6 group-hover:scale-110 group-hover:bg-lime group-hover:text-[#07110d]">0{i + 1}</span>
+              <h3 className="relative text-lg font-bold">{t}</h3>
+              <p className="relative mt-1 text-[15px] text-muted">{d}</p>
             </motion.div>
           ))}
         </div>
@@ -498,7 +549,7 @@ function Flow({ steps, big }) {
       {steps.map((s, i) => (
         <span key={s} className="flex items-center gap-1.5">
           <span className={`rounded-md border border-line bg-bg font-mono ${big ? 'px-3 py-1 text-sm' : 'px-2 py-0.5 text-[13px]'}`}>{s}</span>
-          {i < steps.length - 1 && <span className="text-lime" aria-hidden>→</span>}
+          {i < steps.length - 1 && <span className="flow-arrow text-lime" style={{ animationDelay: `${i * 0.25}s` }} aria-hidden>→</span>}
         </span>
       ))}
     </div>
@@ -700,7 +751,7 @@ function Contact() {
               </button>
             </div>
             <div className="flex flex-wrap gap-3 pt-2">
-              {[['LinkedIn', links.linkedin], ['GitHub', links.github], ['ubaidev.com', links.site]].map(([l, h]) => (
+              {[['LinkedIn', links.linkedin], ['GitHub', links.github], ['WhatsApp', links.whatsapp]].map(([l, h]) => (
                 <Magnetic key={l} href={h} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center rounded-full border border-line bg-panel px-5 font-semibold transition-colors hover:border-lime hover:text-lime">{l} ↗</Magnetic>
               ))}
             </div>
@@ -743,7 +794,7 @@ function Contact() {
 
             <motion.button
               type="submit" whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}
-              className="group flex h-[56px] w-full items-center justify-center gap-3 rounded-full bg-lime font-display text-[16px] font-bold text-[#07110d] shadow-[0_12px_40px_-12px_rgba(194,242,90,.7)] transition hover:brightness-105"
+              className="shine group flex h-[56px] w-full items-center justify-center gap-3 rounded-full bg-lime font-display text-[16px] font-bold text-[#07110d] shadow-[0_12px_40px_-12px_rgba(194,242,90,.7)] transition hover:brightness-105"
             >
               Open email draft
               <svg className="transition group-hover:-translate-y-0.5 group-hover:translate-x-1" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4Z" /></svg>
@@ -777,11 +828,63 @@ function Contact() {
   )
 }
 
+/* floating WhatsApp button: slides in after the hero, pulses, and shows a hint bubble once */
+function ChatFab() {
+  const [show, setShow] = useState(false)
+  const [hint, setHint] = useState(false)
+  useEffect(() => {
+    const on = () => setShow(window.scrollY > window.innerHeight * 0.6)
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
+  useEffect(() => {
+    if (!show) return
+    const a = setTimeout(() => setHint(true), 1200)
+    const b = setTimeout(() => setHint(false), 6500)
+    return () => { clearTimeout(a); clearTimeout(b) }
+  }, [show])
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          initial={{ scale: 0, opacity: 0, rotate: -90 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} exit={{ scale: 0, opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+          className="fixed bottom-6 right-6 z-[70] flex items-center gap-3"
+        >
+          <AnimatePresence>
+            {hint && (
+              <motion.span
+                initial={{ opacity: 0, x: 16, scale: 0.9 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: 16, scale: 0.9 }}
+                className="hidden rounded-full border border-line bg-panel px-4 py-2 text-sm font-semibold shadow-xl sm:block"
+              >
+                Chat with me on WhatsApp 👋
+              </motion.span>
+            )}
+          </AnimatePresence>
+          <motion.a
+            href={links.whatsapp} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp"
+            onMouseEnter={() => setHint(true)} onMouseLeave={() => setHint(false)}
+            whileHover={{ scale: 1.1, rotate: 8 }} whileTap={{ scale: 0.92 }}
+            className="relative grid h-14 w-14 place-items-center rounded-full bg-[#25d366] text-white shadow-[0_10px_30px_-6px_rgba(37,211,102,.6)]"
+          >
+            <span className="ring" aria-hidden /><span className="ring d2" aria-hidden />
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+              <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.32l-.34-.2-3.57.94.95-3.48-.22-.36a9.4 9.4 0 0 1-1.45-5.02c0-5.2 4.24-9.44 9.45-9.44a9.4 9.4 0 0 1 9.44 9.45c0 5.2-4.24 9.44-9.45 9.44m8.04-17.48A11.3 11.3 0 0 0 12.05.7C5.78.7.68 5.8.68 12.06c0 2 .52 3.96 1.52 5.68L.58 23.7l6.1-1.6a11.3 11.3 0 0 0 5.36 1.37h.01c6.27 0 11.37-5.1 11.37-11.37 0-3.04-1.18-5.9-3.33-8.04" />
+            </svg>
+          </motion.a>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
 export default function App() {
   return (
     <>
       <Cursor />
       <Nav />
+      <ChatFab />
       <main>
         <Hero />
         <About />
