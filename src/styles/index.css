@@ -1,0 +1,190 @@
+/*
+  index.css
+  1. Design tokens (colours, fonts): change the look of the whole site here
+  2. Base styles
+  3. Utilities used in many components
+  4. Decorative effects (grain, glow, grid, outlined text)
+  5. Third-party fixes (Lenis, custom cursor)
+  6. Reduced motion
+*/
+@import "tailwindcss";
+
+/* ---------- 1. Design tokens ---------- */
+@theme {
+  --color-canvas: #09090b;   /* page background (black) */
+  --color-raised: #111114;   /* cards */
+  --color-elevated: #18181d; /* hover states */
+  --color-fg: #ededf0;       /* main text */
+  --color-muted: #8b8b95;    /* secondary text */
+  --color-line: #24242b;     /* borders and dividers */
+  --color-accent: #8f8cff;   /* the one accent colour (indigo) */
+
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Geist", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* ---------- 2. Base styles ---------- */
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-canvas font-sans text-fg antialiased;
+  }
+  ::selection {
+    @apply bg-accent text-canvas;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+/* ---------- 3. Utilities ---------- */
+
+/* Centred page width with side padding. Use: className="page-container" */
+@utility page-container {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1440px;
+  padding-inline: 1.25rem;
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* ---------- 4. Decorative effects ---------- */
+
+/* Film-grain texture over the whole page */
+body::after {
+  content: "";
+  position: fixed;
+  inset: -50%;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1s steps(4) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-3%, 2%); }
+  50% { transform: translate(2%, -3%); }
+  75% { transform: translate(-2%, -1%); }
+  100% { transform: translate(1%, 3%); }
+}
+
+/* Soft indigo glow behind the hero */
+.hero-glow {
+  background: radial-gradient(closest-side, rgb(143 140 255 / 0.22), transparent);
+  filter: blur(30px);
+  animation: drift 18s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-8%, 6%) scale(1.12); }
+  100% { transform: translate(6%, -4%) scale(0.96); }
+}
+
+/* Faint dotted grid, faded at the edges */
+.dot-grid {
+  background-image: radial-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 35%, black 25%, transparent 75%);
+}
+
+/* Border with a light that slowly travels around it (contact form) */
+@property --border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.spin-border {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--color-raised), var(--color-raised)) padding-box,
+    conic-gradient(from var(--border-angle), var(--color-line) 0 65%, var(--color-accent) 85%, var(--color-line)) border-box;
+  animation: border-spin 6s linear infinite;
+}
+@keyframes border-spin {
+  to { --border-angle: 360deg; }
+}
+
+/* Light sweep across a button every few seconds */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+.btn-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.45), transparent 70%);
+  transform: translateX(-120%);
+  animation: shine 3.5s ease-in-out infinite;
+}
+@keyframes shine {
+  0%, 55% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+/* Card with a soft light and a glowing border edge that follow the mouse.
+   The position comes from --spot-x / --spot-y, set by SpotlightCard.jsx */
+.spotlight-card::before,
+.spotlight-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.spotlight-card::before {
+  background: radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgb(143 140 255 / 0.12), transparent 60%);
+}
+.spotlight-card::after {
+  padding: 1px;
+  background: radial-gradient(260px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgb(143 140 255 / 0.8), transparent 60%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.spotlight-card:hover::before,
+.spotlight-card:hover::after {
+  opacity: 1;
+}
+
+/* Outlined text for the skills marquee */
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--color-muted);
+}
+
+/* ---------- 5. Third-party fixes ---------- */
+
+/* Hide the system cursor when the custom one is active (mouse users only) */
+.has-custom-cursor,
+.has-custom-cursor * {
+  cursor: none !important;
+}
+
+/* Smooth scrolling (Lenis) */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+/* ---------- 6. Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  body::after,
+  .hero-glow,
+  .spin-border,
+  .btn-shine::after {
+    animation: none;
+  }
+}
